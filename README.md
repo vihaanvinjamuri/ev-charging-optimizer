@@ -2,16 +2,14 @@
 
 **Try it live:** https://vihaan-ev-charging-optimizer.streamlit.app — no install needed, every parameter is adjustable in your browser.
 
+Paper: Vinjamuri, V. (2026). Multi-Objective Optimization of Electric Vehicle Charging: A Computational Framework for Balancing Electricity Cost and Battery Degradation under Grid Constraints. Zenodo. https://doi.org/10.5281/zenodo.25124437
+
 Companion codebase for the EV charging optimization paper. Every module
 implements one part of the methodology (Chapter 4) against the paper's own
 equation numbers. `app.py` is an interactive Streamlit dashboard — this is
 the file that opens as a website in your browser.
 
-**This build was tested end-to-end** (not just eyeballed): the optimizer was
-run live with real CVXPY solves, the Streamlit app was launched and driven
-programmatically through every tab and an infeasible-input edge case, and
-`validate.py` was run for real, including an independent SciPy cross-check
-that matched CVXPY's result to 4 decimal places.
+validate.py cross-checks the CVXPY solution against SciPy and matches to 4 decimal places.
 
 ## 1. Setup
 
@@ -97,6 +95,7 @@ ev_charging_optimizer/
 ├── stress_test.py             # Reproduces the Section 5.5.1 robustness results
 ├── requirements.txt
 ├── README.md
+├── LICENSE
 └── evcharge/
     ├── __init__.py
     ├── battery.py          # SoC model                 -> Sec. 4.3.3, Eq. 4.1-4.3
