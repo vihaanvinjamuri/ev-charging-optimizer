@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "EV Charging Optimizer: code for multi-objective electric vehicle charging"
+version: 1.0.0
+date-released: 2026-12-16
+license: MIT
+authors:
+  - family-names: Vinjamuri
+    given-names: Vihaan
+repository-code: "https://github.com/vihaanvinjamuri/ev-charging-optimizer"
+url: "https://vihaan-ev-charging-optimizer.streamlit.app"
+abstract: "Python and CVXPY code that schedules electric vehicle charging by minimising electricity cost plus a battery stress proxy, for one vehicle or several vehicles sharing a grid connection. Includes a Streamlit app, validation checks and scripts that regenerate the results of the accompanying preprint."
+keywords:
+  - electric vehicles
+  - charging optimization
+  - convex optimization
+  - CVXPY
+  - battery degradation
+references:
+  - type: article
+    status: preprint
+    title: "Multi-Objective Optimization of Electric Vehicle Charging: A Computational Framework for Balancing Electricity Cost and Battery Degradation under Grid Constraints"
+    authors:
+      - family-names: Vinjamuri
+        given-names: Vihaan
+    year: 2026
+    doi: 10.5281/zenodo.25124437
+    url: "https://zenodo.org/records/25124437"
