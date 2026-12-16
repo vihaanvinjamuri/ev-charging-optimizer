@@ -109,7 +109,7 @@ The stress metric is a comparative proxy. Battery tapering, temperature and batt
 
 ## How to cite
 
-Use the "Cite this repository" button on GitHub, or the Zenodo record for this software. Please also cite the preprint above.
+Use the "Cite this repository" button on GitHub. Please also cite the preprint above.
 
 ## License
 
