@@ -1,83 +1,74 @@
-# EV Charging Optimization — Computational Framework
+# EV Charging Optimizer
 
-**Try it live:** https://vihaan-ev-charging-optimizer.streamlit.app — no install needed, every parameter is adjustable in your browser.
+Python code for a multi-objective EV charging framework that schedules charging to balance electricity cost against a battery stress proxy, for one vehicle or several vehicles sharing one grid connection. It is the code behind the preprint on Zenodo:
 
-Paper: Vinjamuri, V. (2026). Multi-Objective Optimization of Electric Vehicle Charging: A Computational Framework for Balancing Electricity Cost and Battery Degradation under Grid Constraints. Zenodo. https://doi.org/10.5281/zenodo.25124437
+Vinjamuri, V. (2026). Multi-Objective Optimization of Electric Vehicle Charging: A Computational Framework for Balancing Electricity Cost and Battery Degradation under Grid Constraints. Preprint on Zenodo. https://doi.org/10.5281/zenodo.25124437
 
-Companion codebase for the EV charging optimization paper. Every module
-implements one part of the methodology (Chapter 4) against the paper's own
-equation numbers. `app.py` is an interactive Streamlit dashboard — this is
-the file that opens as a website in your browser.
+Live app: https://vihaan-ev-charging-optimizer.streamlit.app
 
-validate.py cross-checks the CVXPY solution against SciPy and matches to 4 decimal places.
+## What it does
 
-## 1. Setup
+Each schedule is the solution of a convex quadratic program written in CVXPY. It minimises
 
-Requires Python 3.9+.
+    sum_t price_t * P_t * dt  +  lambda * sum_t P_t^2
+
+subject to the battery state-of-charge update, the charger power limit and the target state of charge. For several vehicles it adds a shared grid cap. The squared-power term is a comparative proxy for battery stress. It is not a lifespan prediction and is not calibrated against measured ageing.
+
+The default scenario is a 60 kWh battery, a 7 kW charger, 95% efficiency, 15-minute slots, arrival at 18:00, a 10 hour window, and a charge from 30% to 90%. The tariff is illustrative.
+
+| Strategy | Cost (INR) | Stress proxy |
+|---|---|---|
+| Immediate charging | 279.87 | 1050 |
+| Cost-only | 185.37 | depends on the solver, see the note below |
+| Multi-objective, lambda = 0.2 | 215.85 | 617.4 |
+
+Against cost-only, lambda = 0.2 costs 16.4% more and lowers the stress proxy by 34.0%.
+
+Note: when several time slots share a price, many cost-only schedules tie on cost, so the cost-only stress value can differ between solvers and versions. The cost and the lambda = 0.2 figures are stable.
+
+## Install
+
+Python 3.10 or newer.
 
 ```bash
+git clone https://github.com/vihaanvinjamuri/ev-charging-optimizer.git
+cd ev-charging-optimizer
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## 2. Run the interactive web app
+## Run the app
 
 ```bash
 streamlit run app.py
 ```
 
-This opens a local website (usually `http://localhost:8501`) in your
-browser. **Important:** run it with `streamlit run app.py`, not
-`python app.py` — the latter will not open a website; it just triggers a
-"missing ScriptRunContext" warning and does nothing useful.
+Use `streamlit run app.py`, not `python app.py`. The app opens at http://localhost:8501. Tabs include Single Vehicle, Multi-Vehicle (Shared Grid), Sensitivity Analysis, Compare Vehicles and At-Home Devices. Vehicle presets cover 15 Indian models (10 cars, 5 scooters) and set only battery capacity and maximum charger power. Scooter charger ratings are approximate.
 
-Everything in the sidebar is editable — battery capacity, initial/target
-SoC, efficiency, charger power, arrival time, charging window, interval
-length, degradation weight λ, and the TOU tariff table — and six tabs
-update live. A **Vehicle data** dropdown at the top of the sidebar switches between entering battery and charger values manually or choosing one of 15 popular Indian vehicles (top 10 electric cars and top 5 electric scooters, listed in `evcharge/vehicles.py` with sources). A preset only sets battery capacity and max charger power; everything else stays yours to set. The Multi-Vehicle tab has the same choice per vehicle, and the Compare Vehicles tab runs one session for any set of presets side by side. The Tata Nexon EV preset reproduces paper Section 5.3.2. Scooter charger ratings in particular are approximate:
-- **Single Vehicle** — Immediate Charging (baseline) vs. Cost-Only vs.
-  Multi-Objective, side by side.
-- **Multi-Vehicle (Shared Grid)** — 2–8 vehicles sharing one grid capacity
-  limit.
-- **Sensitivity Analysis** — sweep λ or `P_max` and see the cost/degradation
-  trade-off curve.
-- **Compare Vehicles** — same session for any set of presets, side by side.
-- **At-Home Devices** - compare charging on typical household sockets and chargers.
-
-## 3. Run the validation script
-
-```bash
-python validate.py
-```
-
-Cross-checks the CVXPY solver against independently-derived results and
-prints `ALL VALIDATION CHECKS PASSED` on success.
-
-## 4. Reproduce every headline number in the paper
+## Reproduce the main results
 
 ```bash
 python reproduce_results.py
 ```
 
-Regenerates the single-vehicle, real-tariff, real-vehicle (15 Indian models),
-multi-vehicle, and sensitivity results from Chapter 5 in one run, printing
-each alongside the value reported in the paper for direct comparison.
+This regenerates the headline numbers of the results chapter from the code in this repository. The fairness and robustness analyses are in `fairness_constraint.py` and `stress_test.py`.
+
+## Check the solver
 
 ```bash
-python fairness_constraint.py
+python validate.py
 ```
 
-Reproduces the Section 5.4.1 proportional-fairness result specifically
-(the two-stage max-min solve).
+This replays each schedule through the battery equations, recomputes cost and stress directly, compares the cost-only case with a hand-built greedy solution, and cross-checks CVXPY against an independent SciPy solve. It prints a pass or fail result for each check.
 
-## 5. Use the modules directly (no UI)
+## Use the modules directly
 
 ```python
 from evcharge import pricing
 from evcharge.optimizer import solve_single_vehicle
 
-price_vector = pricing.build_price_vector(arrival_hour=22.0, n_intervals=32, dt_hours=0.25)
+price_vector = pricing.build_price_vector(arrival_hour=18.0, n_intervals=40, dt_hours=0.25)
 result = solve_single_vehicle(
     price_vector, dt_hours=0.25, capacity_kwh=60.0, efficiency=0.95,
     soc_init=30.0, soc_target=90.0, p_max=7.0, degradation_weight=0.2,
@@ -85,35 +76,41 @@ result = solve_single_vehicle(
 print(result.cost, result.degradation, result.status)
 ```
 
-## 6. Folder structure
+## Repository layout
 
 ```
-ev_charging_optimizer/
-├── app.py                   # Streamlit interactive dashboard (run this)
-├── validate.py               # Cross-checks of the solver
-├── reproduce_results.py      # Regenerates every headline number in the paper
-├── fairness_constraint.py    # Reproduces the Section 5.4.1 fairness result
-├── stress_test.py             # Reproduces the Section 5.5.1 robustness results
-├── requirements.txt
-├── README.md
-├── LICENSE
-└── evcharge/
-    ├── __init__.py
-    ├── battery.py          # SoC model                 -> Sec. 4.3.3, Eq. 4.1-4.3
-    ├── pricing.py          # TOU electricity pricing    -> Sec. 4.3.4, Eq. 4.4-4.5
-    ├── degradation.py      # Degradation proxy          -> Sec. 4.3.5
-    ├── optimizer.py        # Single-vehicle CVXPY QP +
-    │                       #   immediate-charging baseline -> Sec. 4.3.6-4.3.7, 4.5.1-4.5.3
-    ├── multi_vehicle.py    # Shared-grid multi-EV QP    -> Sec. 4.3.7.6, 4.5.4
-    ├── sensitivity.py      # Parameter sweeps           -> Sec. 4.5.5
-    └── scenarios.py        # Runs all 3 single-vehicle strategies + summary table
+app.py                  Streamlit app
+reproduce_results.py    regenerates the headline results
+validate.py             solver cross-checks
+fairness_constraint.py  shared-grid fairness variant
+stress_test.py          robustness checks
+find_clean_taper.py     ACN-Data session search (needs your own API token, set as an environment variable)
+.devcontainer/          dev container settings
+requirements.txt
+CITATION.cff
+LICENSE
+evcharge/
+    battery.py          state-of-charge model
+    pricing.py          time-of-use pricing
+    degradation.py      stress proxy
+    optimizer.py        single-vehicle optimiser and immediate-charging baseline
+    multi_vehicle.py    shared-grid optimiser
+    sensitivity.py      parameter sweeps
+    scenarios.py        runs the three single-vehicle strategies
 ```
 
+## Data
 
-## 7. If something still doesn't open a website
+The analysis of a real charging session in the paper uses Caltech's ACN-Data. That dataset is not redistributed here. Download it from its own site under its own terms.
 
-1. Confirm you typed `streamlit run app.py`, not `python app.py`.
-2. Confirm `streamlit` is on your PATH: `streamlit --version`. If that
-   fails, try `python -m streamlit run app.py` instead.
-3. It should print a `Local URL: http://localhost:8501` line — open that
-   link if it doesn't auto-open.
+## Limitations
+
+The stress metric is a comparative proxy. Battery tapering, temperature and battery state of health are not modelled. Tariffs are illustrative unless stated otherwise.
+
+## How to cite
+
+Use the "Cite this repository" button on GitHub, or the Zenodo record for this software. Please also cite the preprint above.
+
+## License
+
+MIT. See `LICENSE`.
