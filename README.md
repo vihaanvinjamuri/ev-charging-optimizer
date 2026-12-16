@@ -28,7 +28,7 @@ Note: when several time slots share a price, many cost-only schedules tie on cos
 
 ## Install
 
-Python 3.10 or newer.
+Python 3.14 was used for the versions pinned in requirements.txt. Other recent versions may need different pins.
 
 ```bash
 git clone https://github.com/vihaanvinjamuri/ev-charging-optimizer.git
